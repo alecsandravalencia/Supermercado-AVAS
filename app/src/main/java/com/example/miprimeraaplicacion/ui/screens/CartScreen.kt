@@ -30,21 +30,30 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import com.example.miprimeraaplicacion.data.local.CouponEntity
-import com.example.miprimeraaplicacion.data.local.ProductWithCategory
+import com.example.miprimeraaplicacion.model.ProductItem
+import com.example.miprimeraaplicacion.sensors.rememberShakeDetector
+import com.example.miprimeraaplicacion.ui.components.WeatherCard
+import com.example.miprimeraaplicacion.viewmodel.WeatherUiState
 import com.example.miprimeraaplicacion.ui.components.CartItemRow
 import com.example.miprimeraaplicacion.ui.components.EmptyState
 import com.example.miprimeraaplicacion.ui.components.SummaryRow
 import com.example.miprimeraaplicacion.util.CartTotals
 import com.example.miprimeraaplicacion.util.DOMICILIO_GRATIS_DESDE
 import com.example.miprimeraaplicacion.util.formatPrice
+import com.example.miprimeraaplicacion.ui.components.BudgetBar
 
 @Composable
 fun CartScreen(
-    cartProducts: List<ProductWithCategory>,
+    cartProducts: List<ProductItem>,
     totals: CartTotals,
     appliedCoupon: CouponEntity?,
     couponError: Boolean,
     lastOrderTotal: Int?,
+    isCheckingOut: Boolean,
+    budget: Int?,
+    onSetBudget: (Int?) -> Unit,
+    weatherState: WeatherUiState,
+    onRetryWeather: () -> Unit,
     onIncrease: (Int) -> Unit,
     onDecrease: (Int) -> Unit,
     onApplyCoupon: (String) -> Unit,
@@ -55,6 +64,37 @@ fun CartScreen(
 ) {
     var couponInput by rememberSaveable { mutableStateOf("") }
 
+    // ---------- SENSOR: acelerómetro ----------
+    var showShakeDialog by rememberSaveable { mutableStateOf(false) }
+
+    val shakeAvailable = rememberShakeDetector(
+        enabled = cartProducts.isNotEmpty() && !showShakeDialog,
+        onShake = { showShakeDialog = true }
+    )
+
+    if (showShakeDialog) {
+        AlertDialog(
+            onDismissRequest = { showShakeDialog = false },
+            title = { Text("📳 ¡Sacudida detectada!") },
+            text = { Text("¿Quieres vaciar tu carrito de compras?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        showShakeDialog = false
+                        couponInput = ""
+                        onClearCart()
+                    }
+                ) {
+                    Text("Vaciar carrito")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showShakeDialog = false }) {
+                    Text("Conservar")
+                }
+            }
+        )
+    }
 
     if (lastOrderTotal != null) {
         AlertDialog(
@@ -86,10 +126,21 @@ fun CartScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         item {
-            Text(
-                text = "Mi carrito 🛒",
-                style = MaterialTheme.typography.headlineSmall
-            )
+            Column {
+                Text(
+                    text = "Mi carrito 🛒",
+                    style = MaterialTheme.typography.headlineSmall
+                )
+
+                Text(
+                    text = if (shakeAvailable) {
+                        "📳 Agita el teléfono para vaciar el carrito"
+                    } else {
+                        "Tu dispositivo no tiene acelerómetro: usa el botón Vaciar carrito"
+                    },
+                    style = MaterialTheme.typography.bodySmall
+                )
+            }
         }
 
         items(cartProducts, key = { it.product.id }) { item ->
@@ -162,6 +213,13 @@ fun CartScreen(
         }
 
         item {
+            WeatherCard(
+                state = weatherState,
+                onRetry = onRetryWeather
+            )
+        }
+
+        item {
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -213,9 +271,10 @@ fun CartScreen(
                             couponInput = ""
                             onCheckout()
                         },
+                        enabled = !isCheckingOut,
                         modifier = Modifier.fillMaxWidth()
                     ) {
-                        Text("Finalizar compra")
+                        Text(if (isCheckingOut) "Procesando..." else "Finalizar compra")
                     }
 
                     OutlinedButton(

@@ -34,19 +34,13 @@ data class ProductEntity(
 
     val onSale: Boolean = false,
 
-    // Nombre del drawable (ej: "leche"). Null si el producto no tiene imagen.
     val imageName: String? = null,
 
-    // Emoji propio del producto (opcional). Si es null se usa el de su categoría.
     val emoji: String? = null,
 
-    val isFavorite: Boolean = false,
-
-    // Cantidad en el carrito (0 = no está en el carrito)
-    val cartQuantity: Int = 0
+    val photoPath: String? = null
 )
 
-// Producto junto con su categoría (consulta con relación)
 data class ProductWithCategory(
     @Embedded
     val product: ProductEntity,

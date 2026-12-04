@@ -1,6 +1,12 @@
 package com.example.miprimeraaplicacion.ui.screens
 
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
@@ -27,20 +33,23 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.miprimeraaplicacion.data.local.CategoryEntity
-import com.example.miprimeraaplicacion.data.local.ProductWithCategory
+import com.example.miprimeraaplicacion.model.ProductItem
+import com.example.miprimeraaplicacion.ui.components.rememberPhotoBitmap
+import com.example.miprimeraaplicacion.util.deletePhotoFile
 import com.example.miprimeraaplicacion.ui.components.CategoryBadge
 
 
 @Composable
 fun ProductFormScreen(
-    existing: ProductWithCategory?,
+    existing: ProductItem?,
     categories: List<CategoryEntity>,
     onSave: (
         name: String,
         categoryId: Int,
         price: Int,
         onSale: Boolean,
-        emoji: String?
+        emoji: String?,
+        photoPath: String?
     ) -> Unit,
     onCancel: () -> Unit
 ) {
@@ -54,6 +63,39 @@ fun ProductFormScreen(
     var onSale by rememberSaveable { mutableStateOf(existing?.product?.onSale ?: false) }
     var emoji by rememberSaveable { mutableStateOf(existing?.product?.emoji ?: "") }
     var showErrors by rememberSaveable { mutableStateOf(false) }
+
+    val originalPhoto = existing?.product?.photoPath
+    var photoPath by rememberSaveable { mutableStateOf(originalPhoto) }
+    var showCamera by rememberSaveable { mutableStateOf(false) }
+
+    fun discardUnsavedPhoto() {
+        val current = photoPath
+
+        if (current != null && current != originalPhoto) {
+            deletePhotoFile(current)
+        }
+    }
+
+    BackHandler(enabled = showCamera) {
+        showCamera = false
+    }
+
+    BackHandler(enabled = !showCamera) {
+        discardUnsavedPhoto()
+        onCancel()
+    }
+
+    if (showCamera) {
+        CameraCaptureScreen(
+            onPhotoCaptured = { newPath ->
+                discardUnsavedPhoto()
+                photoPath = newPath
+                showCamera = false
+            },
+            onCancel = { showCamera = false }
+        )
+        return
+    }
 
     val price = priceText.toIntOrNull()
 
@@ -128,6 +170,51 @@ fun ProductFormScreen(
             modifier = Modifier.fillMaxWidth()
         )
 
+        Text(
+            text = "Fotografía",
+            style = MaterialTheme.typography.titleMedium
+        )
+
+        val photo = rememberPhotoBitmap(photoPath)
+
+        if (photo != null) {
+            Image(
+                bitmap = photo,
+                contentDescription = "Foto del producto",
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(200.dp)
+                    .clip(RoundedCornerShape(16.dp)),
+                contentScale = ContentScale.Crop
+            )
+        } else {
+            Text(
+                text = if (photoPath != null) {
+                    "No se pudo cargar la foto guardada. Toma una nueva."
+                } else {
+                    "Este producto aún no tiene foto."
+                },
+                style = MaterialTheme.typography.bodyMedium
+            )
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            OutlinedButton(onClick = { showCamera = true }) {
+                Text(if (photoPath == null) "📷 Tomar foto" else "📷 Cambiar foto")
+            }
+
+            if (photoPath != null) {
+                OutlinedButton(
+                    onClick = {
+                        discardUnsavedPhoto()
+                        photoPath = null
+                    }
+                ) {
+                    Text("Quitar foto")
+                }
+            }
+        }
+
         Row(
             modifier = Modifier.fillMaxWidth(),
             verticalAlignment = Alignment.CenterVertically,
@@ -149,7 +236,8 @@ fun ProductFormScreen(
                 if (nameError || priceError || categoryError) {
                     showErrors = true
                 } else {
-                    onSave(name, categoryId!!, price!!, onSale, emoji)}
+                    onSave(name, categoryId!!, price!!, onSale, emoji, photoPath)
+                }
             },
             modifier = Modifier.fillMaxWidth()
         ) {
@@ -157,7 +245,10 @@ fun ProductFormScreen(
         }
 
         OutlinedButton(
-            onClick = onCancel,
+            onClick = {
+                discardUnsavedPhoto()
+                onCancel()
+            },
             modifier = Modifier.fillMaxWidth()
         ) {
             Text("Cancelar")

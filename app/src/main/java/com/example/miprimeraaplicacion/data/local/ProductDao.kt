@@ -20,8 +20,8 @@ interface ProductDao {
     @Query("SELECT * FROM products WHERE id = :productId LIMIT 1")
     suspend fun findById(productId: Int): ProductEntity?
 
-    @Query("SELECT * FROM products WHERE cartQuantity > 0")
-    suspend fun getCartProducts(): List<ProductEntity>
+    @Query("SELECT * FROM products WHERE UPPER(name) = UPPER(:name) LIMIT 1")
+    suspend fun findByName(name: String): ProductEntity?
 
     @Insert
     suspend fun insert(product: ProductEntity)
@@ -31,7 +31,4 @@ interface ProductDao {
 
     @Delete
     suspend fun delete(product: ProductEntity)
-
-    @Query("UPDATE products SET cartQuantity = 0")
-    suspend fun clearCart()
 }

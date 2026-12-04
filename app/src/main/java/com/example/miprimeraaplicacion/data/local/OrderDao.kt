@@ -10,8 +10,8 @@ import kotlinx.coroutines.flow.Flow
 interface OrderDao {
 
     @Transaction
-    @Query("SELECT * FROM orders ORDER BY createdAt DESC")
-    fun observeAll(): Flow<List<OrderWithItems>>
+    @Query("SELECT * FROM orders WHERE userId = :userId ORDER BY createdAt DESC")
+    fun observeByUser(userId: Int): Flow<List<OrderWithItems>>
 
     @Insert
     suspend fun insertOrder(order: OrderEntity): Long

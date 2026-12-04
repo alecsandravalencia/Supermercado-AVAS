@@ -7,11 +7,24 @@ import androidx.room.Index
 import androidx.room.PrimaryKey
 import androidx.room.Relation
 
-@Entity(tableName = "orders")
+@Entity(
+    tableName = "orders",
+    foreignKeys = [
+        ForeignKey(
+            entity = UserEntity::class,
+            parentColumns = ["id"],
+            childColumns = ["userId"],
+            onDelete = ForeignKey.CASCADE
+        )
+    ],
+    indices = [Index("userId")]
+)
 data class OrderEntity(
 
     @PrimaryKey(autoGenerate = true)
     val id: Int = 0,
+
+    val userId: Int,
 
     val createdAt: Long,
 

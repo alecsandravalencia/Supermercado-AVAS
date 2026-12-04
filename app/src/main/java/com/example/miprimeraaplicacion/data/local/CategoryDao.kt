@@ -9,4 +9,7 @@ interface CategoryDao {
 
     @Query("SELECT * FROM categories ORDER BY id")
     fun observeAll(): Flow<List<CategoryEntity>>
+
+    @Query("SELECT * FROM categories ORDER BY id")
+    suspend fun getAll(): List<CategoryEntity>
 }

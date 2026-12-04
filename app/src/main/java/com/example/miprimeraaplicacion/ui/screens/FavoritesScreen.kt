@@ -10,13 +10,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
-import com.example.miprimeraaplicacion.data.local.ProductWithCategory
+import com.example.miprimeraaplicacion.model.ProductItem
 import com.example.miprimeraaplicacion.ui.components.EmptyState
 import com.example.miprimeraaplicacion.ui.components.ProductCard
 
 @Composable
 fun FavoritesScreen(
-    favoriteProducts: List<ProductWithCategory>,
+    favoriteProducts: List<ProductItem>,
     onIncrease: (Int) -> Unit,
     onDecrease: (Int) -> Unit,
     onToggleFavorite: (Int) -> Unit

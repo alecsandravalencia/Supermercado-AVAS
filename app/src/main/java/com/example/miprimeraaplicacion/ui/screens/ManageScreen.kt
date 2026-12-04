@@ -6,7 +6,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -33,20 +36,22 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.example.miprimeraaplicacion.data.local.CouponEntity
-import com.example.miprimeraaplicacion.data.local.ProductWithCategory
+import com.example.miprimeraaplicacion.model.ProductItem
+import com.example.miprimeraaplicacion.ui.components.ProductImage
 import com.example.miprimeraaplicacion.ui.components.EmptyState
 import com.example.miprimeraaplicacion.util.formatPrice
 
 @Composable
 fun ManageScreen(
-    products: List<ProductWithCategory>,
+    products: List<ProductItem>,
     coupons: List<CouponEntity>,
     onNewProduct: () -> Unit,
     onEditProduct: (Int) -> Unit,
     onDeleteProduct: (Int) -> Unit,
     onAddCoupon: (String, Int, (Boolean) -> Unit) -> Unit,
     onToggleCoupon: (CouponEntity) -> Unit,
-    onDeleteCoupon: (CouponEntity) -> Unit
+    onDeleteCoupon: (CouponEntity) -> Unit,
+    remoteTab: @Composable () -> Unit
 ) {
     var selectedTab by rememberSaveable { mutableStateOf(0) }
 
@@ -60,19 +65,26 @@ fun ManageScreen(
             Tab(
                 selected = selectedTab == 1,
                 onClick = { selectedTab = 1 },
+                text = { Text("En línea ☁️") }
+            )
+            Tab(
+                selected = selectedTab == 2,
+                onClick = { selectedTab = 2 },
                 text = { Text("Cupones") }
             )
         }
 
-        if (selectedTab == 0) {
-            ManageProducts(
+        when (selectedTab) {
+            0 -> ManageProducts(
                 products = products,
                 onNewProduct = onNewProduct,
                 onEditProduct = onEditProduct,
                 onDeleteProduct = onDeleteProduct
             )
-        } else {
-            ManageCoupons(
+
+            1 -> remoteTab()
+
+            else -> ManageCoupons(
                 coupons = coupons,
                 onAddCoupon = onAddCoupon,
                 onToggleCoupon = onToggleCoupon,
@@ -84,7 +96,7 @@ fun ManageScreen(
 
 @Composable
 private fun ManageProducts(
-    products: List<ProductWithCategory>,
+    products: List<ProductItem>,
     onNewProduct: () -> Unit,
     onEditProduct: (Int) -> Unit,
     onDeleteProduct: (Int) -> Unit
@@ -147,34 +159,47 @@ private fun ManageProducts(
                     containerColor = MaterialTheme.colorScheme.surfaceVariant
                 )
             ) {
-                Column(
+                Row(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    Text(
-                        text = item.product.name,
-                        style = MaterialTheme.typography.titleMedium
+                    // Foto del producto (si tiene), imagen o emoji
+                    ProductImage(
+                        item = item,
+                        modifier = Modifier.size(72.dp)
                     )
 
-                    Text(
-                        text = "${item.category.emoji} ${item.category.name}" +
-                                if (item.product.onSale) " · OFERTA" else "",
-                        style = MaterialTheme.typography.bodyMedium
-                    )
+                    Spacer(modifier = Modifier.width(12.dp))
 
-                    Text(
-                        text = formatPrice(item.product.price),
-                        style = MaterialTheme.typography.titleMedium,
-                        color = MaterialTheme.colorScheme.primary
-                    )
+                    Column(
+                        modifier = Modifier.weight(1f),
+                        verticalArrangement = Arrangement.spacedBy(4.dp)
+                    ) {
+                        Text(
+                            text = item.product.name,
+                            style = MaterialTheme.typography.titleMedium
+                        )
 
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        OutlinedButton(onClick = { onEditProduct(item.product.id) }) {
-                            Text("✏️ Editar")
-                        }
+                        Text(
+                            text = "${item.category.emoji} ${item.category.name}" +
+                                    if (item.product.onSale) " · OFERTA" else "",
+                            style = MaterialTheme.typography.bodyMedium
+                        )
 
-                        OutlinedButton(onClick = { productToDelete = item.product.id }) {
-                            Text("🗑️ Eliminar")
+                        Text(
+                            text = formatPrice(item.product.price),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = MaterialTheme.colorScheme.primary
+                        )
+
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(onClick = { onEditProduct(item.product.id) }) {
+                                Text("✏️ Editar")
+                            }
+
+                            OutlinedButton(onClick = { productToDelete = item.product.id }) {
+                                Text("🗑️")
+                            }
                         }
                     }
                 }
