@@ -160,7 +160,7 @@ Maneja carga, lista vacía, error de red con **Reintentar** y evita envíos dupl
 ## 📦 APK
 El archivo .apk instalable se encuentra en:
 ```
-https://github.com/alecsandravalencia/Supermercado-AVAS/releases
+https://github.com/alecsandravalencia/Supermercado-AVAS/releases/tag/V3.0
 ```
  
 ## 👤 Autora
